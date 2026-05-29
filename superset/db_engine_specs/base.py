@@ -1453,7 +1453,18 @@ class BaseEngineSpec:  # pylint: disable=too-many-public-methods
                 or cls.supports_multivalues_insert
             ):
                 to_sql_kwargs["method"] = "multi"
-            df.to_sql(con=engine, **to_sql_kwargs)
+
+            # pandas >= 2.2 with SQLAlchemy < 2.0 falls back to the
+            # SQLiteDatabase path which requires dtype values to be
+            # plain strings and a raw DBAPI connection.
+            if "dtype" in to_sql_kwargs:
+                to_sql_kwargs["dtype"] = {
+                    col: str(val) if not isinstance(val, str) else val
+                    for col, val in to_sql_kwargs["dtype"].items()
+                }
+
+            with engine.connect() as conn:
+                df.to_sql(con=conn.connection, **to_sql_kwargs)
 
     @classmethod
     def convert_dttm(  # pylint: disable=unused-argument

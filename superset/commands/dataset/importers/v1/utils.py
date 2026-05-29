@@ -84,6 +84,17 @@ def get_dtype(df: pd.DataFrame, dataset: SqlaTable) -> dict[str, VisitableType]:
     }
 
 
+def _stringify_dtype(
+    dtype: dict[str, VisitableType],
+) -> dict[str, str]:
+    """Convert SQLAlchemy type objects to string representations.
+
+    pandas >= 2.2 requires ``dtype`` values to be strings when the
+    connection falls back to the SQLite path.
+    """
+    return {col: str(sqla_type) for col, sqla_type in dtype.items()}
+
+
 def validate_data_uri(data_uri: str) -> None:
     """
     Validate that the data URI is configured on DATASET_IMPORT_ALLOWED_URLS
@@ -230,14 +241,17 @@ def load_data(data_uri: str, dataset: SqlaTable, database: Database) -> None:
     # reuse session when loading data if possible, to make import atomic
     if database.sqlalchemy_uri == app.config.get("SQLALCHEMY_DATABASE_URI"):
         logger.info("Loading data inside the import transaction")
-        connection = db.session.connection()
+        # pandas >= 2.2 requires SQLAlchemy >= 2.0 for the SQLDatabase
+        # path; with SQLAlchemy 1.4 it falls back to SQLiteDatabase
+        # which needs a raw DBAPI connection.
+        connection = db.session.connection().connection
         df.to_sql(
             dataset.table_name,
             con=connection,
             schema=dataset.schema,
             if_exists="replace",
             chunksize=CHUNKSIZE,
-            dtype=dtype,
+            dtype=_stringify_dtype(dtype),
             index=False,
             method="multi",
         )
@@ -247,13 +261,14 @@ def load_data(data_uri: str, dataset: SqlaTable, database: Database) -> None:
             catalog=dataset.catalog,
             schema=dataset.schema,
         ) as engine:
-            df.to_sql(
-                dataset.table_name,
-                con=engine,
-                schema=dataset.schema,
-                if_exists="replace",
-                chunksize=CHUNKSIZE,
-                dtype=dtype,
-                index=False,
-                method="multi",
-            )
+            with engine.connect() as conn:
+                df.to_sql(
+                    dataset.table_name,
+                    con=conn.connection,
+                    schema=dataset.schema,
+                    if_exists="replace",
+                    chunksize=CHUNKSIZE,
+                    dtype=_stringify_dtype(dtype),
+                    index=False,
+                    method="multi",
+                )

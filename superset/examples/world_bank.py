@@ -73,10 +73,12 @@ def load_world_bank_health_n_pop(  # pylint: disable=too-many-locals
                 chunksize=50,
                 dtype={
                     # TODO(bkyryliuk): use TIMESTAMP type for presto
-                    "year": DateTime if database.backend != "presto" else String(255),
-                    "country_code": String(3),
-                    "country_name": String(255),
-                    "region": String(255),
+                    "year": str(DateTime())
+                    if database.backend != "presto"
+                    else str(String(255)),
+                    "country_code": str(String(3)),
+                    "country_name": str(String(255)),
+                    "region": str(String(255)),
                 },
                 method="multi",
                 index=False,
