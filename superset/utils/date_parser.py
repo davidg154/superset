@@ -64,6 +64,14 @@ logger = logging.getLogger(__name__)
 ORDINAL_MAP: dict[str, int] = {
     "first": 1,
     "1st": 1,
+    "second": 2,
+    "2nd": 2,
+    "third": 3,
+    "3rd": 3,
+    "fourth": 4,
+    "4th": 4,
+    "fifth": 5,
+    "5th": 5,
 }
 
 
@@ -249,14 +257,14 @@ def handle_nth_of(
     relative_start: str | None,
 ) -> str:
     """
-    Handles "first" time expressions like "first of the month" or
-    "first week of this year".
+    Handles ordinal time expressions like "first of the month",
+    "third week of this year", etc.
 
     This handler returns either a single date expression or a range expression
     depending on whether a subunit is provided.
 
     Args:
-        ordinal: The ordinal word or number ("first", "1st")
+        ordinal: The ordinal word or number (e.g. "first", "2nd", "third")
         subunit: The smaller time unit ("week", "day", "month") or None
         scope: Time scope ("this", "last", "next", "prior") or None
             (defaults to "this")
@@ -496,7 +504,7 @@ def get_since_until(  # pylint: disable=too-many-arguments,too-many-locals,too-m
     # return a single date, not a range. Those are handled in time_range_lookup below.
     if time_range and separator not in time_range:
         nth_subunit_pattern = (
-            r"^(first|1st)\s{1,5}"
+            r"^(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\s{1,5}"
             r"(week|month|quarter)\s{1,5}of\s{1,5}"
             r"(?:(this|last|next|prior)\s{1,5})?"
             r"(?:the\s{1,5})?"
@@ -523,9 +531,9 @@ def get_since_until(  # pylint: disable=too-many-arguments,too-many-locals,too-m
                 ),
             ),
             (
-                # Pattern for "first of [scope] [unit]" - single date
-                # e.g., "first of this month", "first of last year"
-                r"^(first|1st)\s{1,5}"
+                # Pattern for ordinal "of [scope] [unit]" - single date
+                # e.g., "first of this month", "second of last year"
+                r"^(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\s{1,5}"
                 r"(?:day\s{1,5})?of\s{1,5}"
                 r"(this|last|next|prior)\s{1,5}"
                 r"(day|week|month|quarter|year)s?$",
@@ -534,9 +542,9 @@ def get_since_until(  # pylint: disable=too-many-arguments,too-many-locals,too-m
                 ),
             ),
             (
-                # Pattern for "first of the [unit]" - single date with default scope
-                # e.g., "first of the month", "first day of the year"
-                r"^(first|1st)\s{1,5}"
+                # Pattern for ordinal "of the [unit]" - single date with default scope
+                # e.g., "first of the month", "third day of the year"
+                r"^(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\s{1,5}"
                 r"(?:day\s{1,5})?of\s{1,5}"
                 r"(?:the\s{1,5})?"
                 r"(week|month|quarter|year)$",

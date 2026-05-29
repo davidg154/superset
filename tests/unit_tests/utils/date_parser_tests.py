@@ -677,6 +677,52 @@ def test_first_subunit_of_with_default_scope() -> None:
     assert result == (datetime(2016, 10, 1), datetime(2016, 11, 1))
 
 
+@patch("superset.utils.date_parser.parse_human_datetime", mock_parse_human_datetime)
+def test_ordinal_map_second_through_fifth() -> None:
+    """Test ordinals beyond 'first' resolve correctly."""
+    # second week of this year -> 2016-01-08 to 2016-01-15
+    result = get_since_until("second week of this year")
+    assert result == (datetime(2016, 1, 8), datetime(2016, 1, 15))
+
+    # third month of this year -> 2016-03-01 to 2016-04-01
+    result = get_since_until("third month of this year")
+    assert result == (datetime(2016, 3, 1), datetime(2016, 4, 1))
+
+    # fourth week of this year -> 2016-01-22 to 2016-01-29
+    result = get_since_until("fourth week of this year")
+    assert result == (datetime(2016, 1, 22), datetime(2016, 1, 29))
+
+    # fifth week of this year -> 2016-01-29 to 2016-02-05
+    result = get_since_until("fifth week of this year")
+    assert result == (datetime(2016, 1, 29), datetime(2016, 2, 5))
+
+
+@patch("superset.utils.date_parser.parse_human_datetime", mock_parse_human_datetime)
+def test_ordinal_numeric_suffixes() -> None:
+    """Test that numeric ordinal suffixes (2nd, 3rd, etc.) work correctly."""
+    result = get_since_until("2nd week of this year")
+    assert result == (datetime(2016, 1, 8), datetime(2016, 1, 15))
+
+    result = get_since_until("3rd month of this year")
+    assert result == (datetime(2016, 3, 1), datetime(2016, 4, 1))
+
+    result = get_since_until("4th week of this year")
+    assert result == (datetime(2016, 1, 22), datetime(2016, 1, 29))
+
+    result = get_since_until("5th month of this quarter")
+    assert result == (datetime(2017, 2, 1), datetime(2017, 3, 1))
+
+
+@patch("superset.utils.date_parser.parse_human_datetime", mock_parse_human_datetime)
+def test_ordinal_with_default_scope() -> None:
+    """Test ordinals beyond 'first' with 'of the [unit]' (default 'this' scope)."""
+    result = get_since_until("second week of the year")
+    assert result == (datetime(2016, 1, 8), datetime(2016, 1, 15))
+
+    result = get_since_until("third month of the quarter")
+    assert result == (datetime(2016, 12, 1), datetime(2017, 1, 1))
+
+
 # Tests for bounded whitespace regex patterns in time_range_lookup
 @pytest.mark.parametrize(
     "time_range",
