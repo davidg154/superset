@@ -64,6 +64,14 @@ logger = logging.getLogger(__name__)
 ORDINAL_MAP: dict[str, int] = {
     "first": 1,
     "1st": 1,
+    "second": 2,
+    "2nd": 2,
+    "third": 3,
+    "3rd": 3,
+    "fourth": 4,
+    "4th": 4,
+    "fifth": 5,
+    "5th": 5,
 }
 
 

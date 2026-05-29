@@ -28,6 +28,7 @@ from superset.commands.chart.exceptions import (
     TimeRangeParseFailError,
 )
 from superset.utils.date_parser import (
+    ORDINAL_MAP,
     DateRangeMigration,
     datetime_eval,
     get_past_or_future,
@@ -760,3 +761,31 @@ def test_datetime_eval_does_not_emit_parsedatetime_debug_logs(
         "flood production logs. Records: "
         + repr([(r.levelname, r.getMessage()) for r in parsedatetime_records])
     )
+
+
+@pytest.mark.parametrize(
+    "key,expected",
+    [
+        ("first", 1),
+        ("1st", 1),
+        ("second", 2),
+        ("2nd", 2),
+        ("third", 3),
+        ("3rd", 3),
+        ("fourth", 4),
+        ("4th", 4),
+        ("fifth", 5),
+        ("5th", 5),
+    ],
+)
+def test_ordinal_map_contains_entry(key: str, expected: int) -> None:
+    assert ORDINAL_MAP[key] == expected
+
+
+def test_ordinal_map_case_insensitive_lookup() -> None:
+    for key in ("First", "SECOND", "Third"):
+        assert ORDINAL_MAP.get(key.lower()) is not None
+
+
+def test_ordinal_map_missing_key_returns_none() -> None:
+    assert ORDINAL_MAP.get("sixth") is None
