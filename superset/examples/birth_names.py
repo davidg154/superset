@@ -79,10 +79,12 @@ def load_data(tbl_name: str, database: Database, sample: bool = False) -> None:
             chunksize=500,
             dtype={
                 # TODO(bkyryliuk): use TIMESTAMP type for presto
-                "ds": DateTime if database.backend != "presto" else String(255),
-                "gender": String(16),
-                "state": String(10),
-                "name": String(255),
+                "ds": str(DateTime())
+                if database.backend != "presto"
+                else str(String(255)),
+                "gender": str(String(16)),
+                "state": str(String(10)),
+                "name": str(String(255)),
             },
             method="multi",
             index=False,
