@@ -32,6 +32,7 @@ from superset.utils.date_parser import (
     datetime_eval,
     get_past_or_future,
     get_since_until,
+    ORDINAL_MAP,
     parse_human_datetime,
     parse_human_timedelta,
     parse_past_timedelta,
@@ -760,3 +761,30 @@ def test_datetime_eval_does_not_emit_parsedatetime_debug_logs(
         "flood production logs. Records: "
         + repr([(r.levelname, r.getMessage()) for r in parsedatetime_records])
     )
+
+
+@pytest.mark.parametrize(
+    "ordinal,expected",
+    [
+        ("first", 1),
+        ("1st", 1),
+        ("second", 2),
+        ("2nd", 2),
+        ("third", 3),
+        ("3rd", 3),
+        ("fourth", 4),
+        ("4th", 4),
+        ("fifth", 5),
+        ("5th", 5),
+    ],
+)
+def test_ordinal_map_contains_expected_entries(ordinal: str, expected: int) -> None:
+    """ORDINAL_MAP should resolve ordinal words and abbreviations to ints."""
+    assert ORDINAL_MAP[ordinal] == expected
+
+
+def test_ordinal_map_is_case_insensitive_at_lookup() -> None:
+    """The consumer lowercases the key before lookup, so uppercase keys
+    should not appear in the map (they'd be dead entries)."""
+    for key in ORDINAL_MAP:
+        assert key == key.lower(), f"ORDINAL_MAP key {key!r} should be lowercase"
