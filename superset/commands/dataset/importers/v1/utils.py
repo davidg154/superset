@@ -84,6 +84,15 @@ def get_dtype(df: pd.DataFrame, dataset: SqlaTable) -> dict[str, VisitableType]:
     }
 
 
+def _dtype_to_str(dtype: dict[str, VisitableType]) -> dict[str, str]:
+    """Convert SQLAlchemy type objects to string names for pandas ``to_sql``.
+
+    pandas ≥ 2.2 with SQLAlchemy 1.x falls back to the DBAPI2 code path,
+    which only accepts plain string type names in the *dtype* dict.
+    """
+    return {col: str(sqla_type) for col, sqla_type in dtype.items()}
+
+
 def validate_data_uri(data_uri: str) -> None:
     """
     Validate that the data URI is configured on DATASET_IMPORT_ALLOWED_URLS
@@ -228,16 +237,17 @@ def load_data(data_uri: str, dataset: SqlaTable, database: Database) -> None:
             df[column_name] = pd.to_datetime(df[column_name])
 
     # reuse session when loading data if possible, to make import atomic
+    str_dtype = _dtype_to_str(dtype)
     if database.sqlalchemy_uri == app.config.get("SQLALCHEMY_DATABASE_URI"):
         logger.info("Loading data inside the import transaction")
-        connection = db.session.connection()
+        raw_connection = db.session.connection().connection
         df.to_sql(
             dataset.table_name,
-            con=connection,
+            con=raw_connection,
             schema=dataset.schema,
             if_exists="replace",
             chunksize=CHUNKSIZE,
-            dtype=dtype,
+            dtype=str_dtype,
             index=False,
             method="multi",
         )
@@ -253,7 +263,7 @@ def load_data(data_uri: str, dataset: SqlaTable, database: Database) -> None:
                 schema=dataset.schema,
                 if_exists="replace",
                 chunksize=CHUNKSIZE,
-                dtype=dtype,
+                dtype=str_dtype,
                 index=False,
                 method="multi",
             )
