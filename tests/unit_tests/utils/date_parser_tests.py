@@ -32,6 +32,8 @@ from superset.utils.date_parser import (
     datetime_eval,
     get_past_or_future,
     get_since_until,
+    handle_nth_of,
+    ORDINAL_MAP,
     parse_human_datetime,
     parse_human_timedelta,
     parse_past_timedelta,
@@ -760,3 +762,49 @@ def test_datetime_eval_does_not_emit_parsedatetime_debug_logs(
         "flood production logs. Records: "
         + repr([(r.levelname, r.getMessage()) for r in parsedatetime_records])
     )
+
+
+@pytest.mark.parametrize(
+    "word,expected",
+    [
+        ("first", 1),
+        ("1st", 1),
+        ("second", 2),
+        ("2nd", 2),
+        ("third", 3),
+        ("3rd", 3),
+        ("fourth", 4),
+        ("4th", 4),
+        ("fifth", 5),
+        ("5th", 5),
+    ],
+)
+def test_ordinal_map_contains_entry(word: str, expected: int) -> None:
+    assert ORDINAL_MAP[word] == expected
+
+
+def test_ordinal_map_case_insensitive_lookup() -> None:
+    """ORDINAL_MAP keys are lowercase; callers lower() before lookup."""
+    for key in ORDINAL_MAP:
+        assert key == key.lower()
+
+
+@pytest.mark.parametrize(
+    "ordinal,subunit,expected_n",
+    [
+        ("second", "week", 2),
+        ("third", "month", 3),
+        ("fourth", "week", 4),
+        ("fifth", "day", 5),
+        ("2nd", "week", 2),
+        ("3rd", "month", 3),
+    ],
+)
+@freezegun.freeze_time("2024-01-15")
+def test_handle_nth_of_uses_extended_ordinals(
+    ordinal: str, subunit: str, expected_n: int
+) -> None:
+    result = handle_nth_of(ordinal, subunit, "this", "year", None)
+    assert " : " in result
+    assert "DATEADD" in result
+    assert f"{expected_n - 1}" in result
