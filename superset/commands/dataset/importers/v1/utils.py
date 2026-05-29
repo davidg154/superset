@@ -76,6 +76,11 @@ def get_sqla_type(native_type: str) -> VisitableType:
     )
 
 
+def _dtype_to_str(dtype: dict[str, VisitableType]) -> dict[str, str]:
+    """Convert SQLAlchemy type objects to string names for pandas DBAPI2 path."""
+    return {col: str(sqla_type) for col, sqla_type in dtype.items()}
+
+
 def get_dtype(df: pd.DataFrame, dataset: SqlaTable) -> dict[str, VisitableType]:
     return {
         column.column_name: get_sqla_type(column.type)
@@ -231,13 +236,14 @@ def load_data(data_uri: str, dataset: SqlaTable, database: Database) -> None:
     if database.sqlalchemy_uri == app.config.get("SQLALCHEMY_DATABASE_URI"):
         logger.info("Loading data inside the import transaction")
         connection = db.session.connection()
+        raw_conn = connection.connection.dbapi_connection
         df.to_sql(
             dataset.table_name,
-            con=connection,
+            con=raw_conn,
             schema=dataset.schema,
             if_exists="replace",
             chunksize=CHUNKSIZE,
-            dtype=dtype,
+            dtype=_dtype_to_str(dtype),
             index=False,
             method="multi",
         )
