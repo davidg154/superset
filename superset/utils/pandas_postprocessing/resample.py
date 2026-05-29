@@ -50,7 +50,8 @@ def resample(
         _df = df.resample(rule).asfreq(fill_value=fill_value)
         _df = _df.fillna(fill_value)
     elif method == "linear":
-        _df = df.resample(rule).interpolate()
+        _df = df.resample(rule).asfreq()
+        _df = _df.infer_objects(copy=False).interpolate()
     else:
         _df = getattr(df.resample(rule), method)()
         if method in ("ffill", "bfill"):
